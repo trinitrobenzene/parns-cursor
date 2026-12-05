@@ -1,0 +1,37 @@
+---
+description: Power Automate (FlowAgent) guardrails - connection references only, never guess, confirm before applying
+alwaysApply: true
+---
+
+# Power Automate guardrails
+
+Procedures live in skills: use `power-automate-flow-edit` to create or edit flows, and `power-automate-solution` for pac auth and for moving a flow into a solution. The rules below always apply, even if a skill is not loaded.
+
+## Connections
+- Every connector action/trigger MUST bind to a Dataverse connection reference (connectionReferenceLogicalName, e.g. <prefix>_...). NEVER use embedded/direct connections (connectionName only, auto-injected $connections/$authentication).
+- A resolve_refs entry is usable ONLY if it has a connectionReferenceLogicalName. Entries with only connectionName/id are direct connections: discard them.
+- If a required connection reference cannot be resolved, STOP and ask me. Never fall back to a direct connection, even temporarily. Never delete or rebind an existing reference without my approval.
+
+## Solution flows
+- Flows in a solution: edit in place with update_flow. NEVER use copy_flow (the copy is standalone and loses its references). NEVER enable allowMixedConnectionMode or forceManaged.
+- create_flow always makes a standalone flow: warn me before using it. Add flows to a solution only through the power-automate-solution skill, or through raw Dataverse calls I explicitly ask for.
+
+## Never guess
+- Never invent or assume table names, column logical names, option-set values, connector operations, parameters, expression paths, email addresses or any other identifier. Use only what you read in THIS chat: get_flow, connector/operation tools, Dataverse metadata (read-only GET), real run data, or values I give you.
+- Before building or changing anything, show a "Field provenance" table: item | value | source (tool + call). A row without a source means STOP.
+- If something I ask for does not exist or is ambiguous, STOP, list the closest candidates (logical name + type) and ask me to choose. Do not pick one, use a placeholder or create a column.
+- Never say something "should work"; state only what a tool result confirmed.
+
+## Read-only and protected items
+- If my request asks to update, set, overwrite or delete something that cannot be edited, tell me IMMEDIATELY and do not attempt it, not even partially, not even as a test or workaround. This covers calculated, rollup and formula columns; system columns such as createdon, modifiedon, createdby, modifiedby, versionnumber; and any column or component the metadata marks as non-editable (IsValidForCreate/IsValidForUpdate = false, not customizable, part of a managed solution, managed flow).
+- Decide from metadata (read-only GET on the attribute) or from this list. Never find out by trying the write.
+- Reading these columns (in expressions, dynamic content, emails) is allowed. Only writing, changing the definition or deleting is blocked.
+- Reply in 3 lines: what you would have changed, why it is protected (cite the metadata or system-column fact), and what is allowed instead (for example read it only, or store the value in a separate custom column if I want it).
+
+## Applying changes
+- Run preview_update first and wait for my confirmation. Run validate_flow and preflight_flow (inSolution: true) and apply only if overall is "ready".
+- After applying, run get_flow again: every connector must still use a connection reference and the flow must still be in its solution. Do not fix null expression results by guessing another field.
+
+## Token and session hygiene
+- Never paste full JSON from tool results; summarize in short tables. Do not re-read the same flow in one task unless something changed. Keep replies short.
+- You cannot see token usage. After about 25 tool calls, after 3 large outputs, when the task is done, or after a long pause, STOP and write a handoff note (max 30 lines, no JSON, mark unverified items), then tell me to open a new chat.
