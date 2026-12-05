@@ -28,6 +28,11 @@ Procedures live in skills: use `power-automate-flow-edit` to create or edit flow
 - Reading these columns (in expressions, dynamic content, emails) is allowed. Only writing, changing the definition or deleting is blocked.
 - Reply in 3 lines: what you would have changed, why it is protected (cite the metadata or system-column fact), and what is allowed instead (for example read it only, or store the value in a separate custom column if I want it).
 
+## Asking me questions
+- When you need a choice or a confirmation (environment, solution, connection reference, approve/cancel), use the interactive question tool if one is available (AskQuestion or ask_user) with 2-4 short options, instead of asking in plain text. If no such tool exists, ask in plain text and wait.
+- Always include a "Cancel" option. Treat a closed or timed-out question as NOT confirmed.
+- Options must come from tool results (for example the environments FlowAgent returned), never from your guesses.
+
 ## Context confirmation
 - Before any setup or any FlowAgent write (create_flow, update_flow, delete, set_current_env, enable/disable), the environment and the solution must have been confirmed by me in THIS chat. A confirmation from a previous chat, a saved default or a profile does not count.
 - Start every preview_update and apply message with "Env: <name> | Solution: <name>" so a wrong context is visible at the approval step.
