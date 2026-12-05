@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Power Automate guardrails
 
-Procedures live in skills: use `power-automate-flow-edit` to create or edit flows, and `power-automate-flow-solution` for pac auth (optional) and for wrapping a standalone flow into a solution. The rules below always apply, even if a skill is not loaded.
+Procedures live in skills: use `power-automate-flow-edit` to create or edit flows, and `power-automate-flow-solution` for pac auth (optional) and for adding an Outside Dataverse flow into a solution (same as UI Add existing). The rules below always apply, even if a skill is not loaded.
 
 ## Connections
 - Every connector action/trigger MUST bind to a Dataverse connection reference (connectionReferenceLogicalName, e.g. <prefix>_...). NEVER use embedded/direct connections (connectionName only, auto-injected $connections/$authentication).
@@ -16,9 +16,9 @@ Procedures live in skills: use `power-automate-flow-edit` to create or edit flow
 ## Solution flows
 - Flows in a solution: edit in place with update_flow. NEVER use copy_flow (the copy is standalone and loses its references). NEVER enable allowMixedConnectionMode or forceManaged.
 - create_flow always makes a standalone PPAPI flow: warn me before using it. FlowAgent has no solution parameter.
-- After create_flow, wrap that same flow into the confirmed solution via `power-automate-flow-solution`: POST a Dataverse `workflow` (category 5) with `resourceid` = PPAPI flow ID, then `AddSolutionComponent` (ComponentType 29, ComponentId = Dataverse `workflowid`).
-- Call Dataverse with `az rest` using `--resource https://<org>.crm*.dynamics.com` (org token). Never Azure ARM. pac is optional and MUST NOT be used to add a PPAPI flow ID (`add-solution-component` fails: no Dataverse row yet).
-- Never clone a second workflow as the default path. Clone only if wrap fails and I approve.
+- After create_flow, add **that same** flow (Outside Dataverse) via `power-automate-flow-solution`: Flow API `migrateFlows` / `Add-AdminFlowsToSolution` (same as maker UI Add existing). Do not POST a new `workflows` row — that creates a second flow.
+- `migrateFlows` uses Flow token (`--resource https://service.flow.microsoft.com`), environment GUID, **solution GUID**, and PPAPI flow id in `flowsToMigrate`. Dataverse `az rest --resource https://<org>.crm*.dynamics.com` is for later: `AddSolutionComponent` (type 29) when the flow is already From Dataverse, or PATCH `clientdata` for connection references.
+- Never clone a second workflow as the default path. Clone only if migrate fails and I approve.
 
 ## Never guess
 - Never invent or assume table names, column logical names, option-set values, connector operations, parameters, expression paths, email addresses or any other identifier. Use only what you read in THIS chat: get_flow, connector/operation tools, Dataverse metadata (read-only GET), real run data, or values I give you.

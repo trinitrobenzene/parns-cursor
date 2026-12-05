@@ -7,9 +7,9 @@ description: Step-by-step procedure for creating or editing a Power Automate clo
 
 The always-on rule file (`power-automate.mdc`) holds the hard constraints. This skill is the procedure to follow.
 
-New flow: `create_flow` (always standalone) → immediately `power-automate-flow-solution` (wrap the same PPAPI id into the confirmed solution) → then `update_flow` / `preflight_flow` with `inSolution: true`. Do not wait for pac. Do not clone a second flow.
+New flow: `create_flow` (always standalone / Outside Dataverse) → immediately `power-automate-flow-solution` (`migrateFlows` on the same PPAPI id, like UI Add existing) → then bind connection references with `update_flow` / `preflight_flow` `inSolution: true`. Do not POST a new `workflows` row. Do not clone.
 
-Existing standalone flow: wrap with `power-automate-flow-solution` before further edits. Existing solution flow: skip wrap; edit in place with `update_flow`.
+Existing Outside Dataverse flow: same migrate path. Already in Dataverse but another solution: `AddSolutionComponent` only. Already in the target solution: `update_flow`.
 
 ## Preconditions
 - FlowAgent's current environment is set to the environment I named (non-production). Say which one you are using.
@@ -61,7 +61,7 @@ Look at the change you are about to make and fix these before asking for approva
 - Outlook.com (personal) connections have a daily sending limit and throttle quickly (HTTP 429). For real flows prefer Office 365 Outlook with a company or shared mailbox, and test with a single recipient.
 
 ## Step 6: Apply
-- Brand new flow: warn that `create_flow` is standalone, create it, then wrap with `power-automate-flow-solution` before further edits.
+- Brand new flow: warn that `create_flow` is standalone, create it, then `migrateFlows` via `power-automate-flow-solution` before further edits.
 - Existing solution flow: `update_flow` only. Never `copy_flow`.
 - Pass `connectionRefs` with BOTH `connectionReferenceLogicalName` and `connectionName` for every entry. `preflight_flow` returns "block" when `connectionName` is missing. Omitting the logical name leaves Embedded connections.
 - Run `preview_update` first. Report only: actions added/removed/changed, trigger changed or not, and connectionReferences added/removed/changed (these should be empty unless I asked for a new connector). Wait for my confirmation.
@@ -80,7 +80,7 @@ Environment, flow, what changed, connection references used, preflight result, r
 
 | Symptom | Likely cause | Action |
 |---|---|---|
-| Designer warns mixed / "uses a connection instead of a connection reference" | Standalone flow, or `update_flow` rewrote Embedded connections | Do not copy. Wrap with `power-automate-flow-solution` if not in a solution. Then `update_flow` with both logical name and `connectionName`, or PATCH `clientdata` |
+| Designer warns mixed / "uses a connection instead of a connection reference" | Still Outside Dataverse, or `update_flow` rewrote Embedded connections | Do not copy. `migrateFlows` if not in a solution. Then `update_flow` with both logical name and `connectionName` |
 | Run stuck on a mail action, retry history shows 429 | Throttling by the mail connector (Outlook.com daily limit) | Wait, test with one recipient, switch connector for real flows |
 | `preflight_flow` returns "block" | `connectionName` missing for a reference | Pass both logical name and `connectionName` |
 | Expression returns null | Wrong column or lookup path | Back to Step 1; use metadata and a real run's data |
