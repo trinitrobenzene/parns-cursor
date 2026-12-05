@@ -59,6 +59,14 @@ Look at the change you are about to make and fix these before asking for approva
 - The Catch branch should notify through a different channel or connection than the action it protects. If the same mail connection is down, the alert fails too.
 - Do not hard-code environment URLs or environment names in email text; prefer environment variables of the solution.
 - Outlook.com (personal) connections have a daily sending limit and throttle quickly (HTTP 429). For real flows prefer Office 365 Outlook with a company or shared mailbox, and test with a single recipient.
+- **Trigger / child-flow inputs must stay visible.** Applies to a child flow (`kind: "Button"` / Run a Child Flow), a canvas-app trigger (`kind: "PowerApp"` or `"PowerAppV2"`), and any flow that takes input. On every input in the trigger schema (`schema.properties` / `triggerOutputs` properties), set and keep:
+
+```json
+"x-ms-dynamically-added": true,
+"x-ms-context-hint": "text"
+```
+
+  Never hide those fields: do not set `x-ms-visibility` to `internal` or `advanced`, do not set `x-ms-hidden`, and do not drop the two properties above on save. Parent "Run a child flow" and the canvas app must still see every input.
 
 ## Step 6: Apply
 - Brand new flow: warn that `create_flow` is standalone, create it, then `migrateFlows` via `power-automate-flow-solution` before further edits.
@@ -85,6 +93,7 @@ Environment, flow, what changed, connection references used, preflight result, r
 | `preflight_flow` returns "block" | `connectionName` missing for a reference | Pass both logical name and `connectionName` |
 | Expression returns null | Wrong column or lookup path | Back to Step 1; use metadata and a real run's data |
 | Catch alert never arrives | Catch uses the same failing connection | Use another channel or connection |
+| Child-flow / canvas-app inputs missing in the designer | Input schema dropped `x-ms-dynamically-added` / `x-ms-context-hint`, or visibility set to hidden | Restore `"x-ms-dynamically-added": true` and `"x-ms-context-hint": "text"` on every input; remove hide flags |
 
 ## Not verified (tell me if it fails)
 - Whether `validate_flow` / `preflight_flow` check that Dataverse columns exist. Do not rely on them for that: use the provenance table and the test run.
