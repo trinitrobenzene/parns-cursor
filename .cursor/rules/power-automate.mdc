@@ -5,16 +5,20 @@ alwaysApply: true
 
 # Power Automate guardrails
 
-Procedures live in skills: use `power-automate-flow-edit` to create or edit flows, and `power-automate-solution` for pac auth and for moving a flow into a solution. The rules below always apply, even if a skill is not loaded.
+Procedures live in skills: use `power-automate-flow-edit` to create or edit flows, and `power-automate-flow-solution` for pac auth (optional) and for wrapping a standalone flow into a solution. The rules below always apply, even if a skill is not loaded.
 
 ## Connections
 - Every connector action/trigger MUST bind to a Dataverse connection reference (connectionReferenceLogicalName, e.g. <prefix>_...). NEVER use embedded/direct connections (connectionName only, auto-injected $connections/$authentication).
 - A resolve_refs entry is usable ONLY if it has a connectionReferenceLogicalName. Entries with only connectionName/id are direct connections: discard them.
 - If a required connection reference cannot be resolved, STOP and ask me. Never fall back to a direct connection, even temporarily. Never delete or rebind an existing reference without my approval.
+- `update_flow` on a solution flow must pass BOTH `connectionReferenceLogicalName` and `connectionName` for every connector. PPAPI otherwise rewrites Embedded connections and the designer reports mixed connections.
 
 ## Solution flows
 - Flows in a solution: edit in place with update_flow. NEVER use copy_flow (the copy is standalone and loses its references). NEVER enable allowMixedConnectionMode or forceManaged.
-- create_flow always makes a standalone flow: warn me before using it. Add flows to a solution only through the power-automate-solution skill, or through raw Dataverse calls I explicitly ask for.
+- create_flow always makes a standalone PPAPI flow: warn me before using it. FlowAgent has no solution parameter.
+- After create_flow, wrap that same flow into the confirmed solution via `power-automate-flow-solution`: POST a Dataverse `workflow` (category 5) with `resourceid` = PPAPI flow ID, then `AddSolutionComponent` (ComponentType 29, ComponentId = Dataverse `workflowid`).
+- Call Dataverse with `az rest` using `--resource https://<org>.crm*.dynamics.com` (org token). Never Azure ARM. pac is optional and MUST NOT be used to add a PPAPI flow ID (`add-solution-component` fails: no Dataverse row yet).
+- Never clone a second workflow as the default path. Clone only if wrap fails and I approve.
 
 ## Never guess
 - Never invent or assume table names, column logical names, option-set values, connector operations, parameters, expression paths, email addresses or any other identifier. Use only what you read in THIS chat: get_flow, connector/operation tools, Dataverse metadata (read-only GET), real run data, or values I give you.

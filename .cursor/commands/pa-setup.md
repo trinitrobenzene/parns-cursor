@@ -9,10 +9,10 @@ Before calling any FlowAgent tool that changes state (set_current_env, create_fl
 5. After I confirm, write one line "Confirmed: env=<X>, solution=<Y>" and start every preview_update and apply message in this chat with it.
 
 ## Step 1: Setup
-Run the `setup` skill (FlowAgent) with the confirmed environment.
+Run the FlowAgent `setup` skill with the confirmed environment.
 
-## Step 2: pac auth
-Follow Phase 1 of the `power-automate-solution` skill, using the same environment and solution.
+## Step 2: pac auth (optional)
+If I asked for pac, or pac is already used in this repo: follow Phase 1 of `power-automate-flow-solution`, same environment and solution. Otherwise skip. Adding a flow to a solution uses Dataverse `az rest`, not pac.
 
 ## Step 3: Summary (max 4 lines)
-Account, environment, solution, pac profile. Remind me that the context must be re-confirmed if I switch environment or solution.
+Account, environment, solution, pac profile (or "pac skipped"). Remind me that the context must be re-confirmed if I switch environment or solution.
