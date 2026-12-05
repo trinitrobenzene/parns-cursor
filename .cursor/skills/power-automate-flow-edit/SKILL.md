@@ -59,14 +59,18 @@ Look at the change you are about to make and fix these before asking for approva
 - The Catch branch should notify through a different channel or connection than the action it protects. If the same mail connection is down, the alert fails too.
 - Do not hard-code environment URLs or environment names in email text; prefer environment variables of the solution.
 - Outlook.com (personal) connections have a daily sending limit and throttle quickly (HTTP 429). For real flows prefer Office 365 Outlook with a company or shared mailbox, and test with a single recipient.
-- **Trigger / child-flow inputs must stay visible.** Applies to a child flow (`kind: "Button"` / Run a Child Flow), a canvas-app trigger (`kind: "PowerApp"` or `"PowerAppV2"`), and any flow that takes input. On every input in the trigger schema (`schema.properties` / `triggerOutputs` properties), set and keep:
+- **Inputs and respond-outputs must stay visible in the designer, not only in code view.** Applies to child flows (`kind: "Button"` / Run a Child Flow), canvas-app triggers (`kind: "PowerApp"` or `"PowerAppV2"`), and any flow that takes input or returns values to a parent / app (`Response` with `kind: "PowerApp"` — Respond to a PowerApp or flow). Designer hides a field when `title` or `"x-ms-dynamically-added": true` is missing even if the JSON still has the property.
+
+  On **every trigger input** (`schema.properties` / `triggerOutputs` properties) **and every Response output** (`inputs.schema.properties` / body keys), set and keep:
 
 ```json
+"title": "<same name as the property key>",
 "x-ms-dynamically-added": true,
 "x-ms-context-hint": "text"
 ```
 
-  Never hide those fields: do not set `x-ms-visibility` to `internal` or `advanced`, do not set `x-ms-hidden`, and do not drop the two properties above on save. Parent "Run a child flow" and the canvas app must still see every input.
+  Never hide those fields: do not set `x-ms-visibility` to `internal` or `advanced`, do not set `x-ms-hidden`, and do not drop `title` / `x-ms-dynamically-added` on save. After apply, `get_flow` must still have these on each input and output; if code view has a field the designer does not, restore the three properties and save again.
+- **Respond body: stringify types the parent/app cannot take.** Respond to a PowerApp or flow only surfaces scalar text (and similar simple types) in the designer. Do not put `array`, `object`, or other unsupported types in the Response schema. Before the Response action, convert with `json(...)` (or `string(...)` if it is already a primitive) so the output property is `"type": "string"` with the same `title` / `x-ms-dynamically-added` / `x-ms-context-hint` as above. Tell the parent or canvas app to parse with `json()` (Power Fx `ParseJSON` for apps). Do not leave a nested object/array in `body` while declaring `type: string` — the value sent must already be the string.
 
 ## Step 6: Apply
 - Brand new flow: warn that `create_flow` is standalone, create it, then `migrateFlows` via `power-automate-flow-solution` before further edits.
@@ -77,7 +81,7 @@ Look at the change you are about to make and fix these before asking for approva
 
 ## Step 7: Verify
 - `get_flow` again: every connector still uses a connection reference (logical names like `<prefix>_...`), no embedded connections, and the flow is still in its solution. Report any difference from the preview.
-- Ask me to open the flow in the new designer: the warning about using a connection instead of a connection reference must not appear.
+- Ask me to open the flow in the new designer: the warning about using a connection instead of a connection reference must not appear. For child / canvas-app flows, every trigger input and every Respond output must appear as named fields in the UI, not only in code view.
 - Ask me to trigger one run, then read it with `get_run_details` / `get_run_actions`: status of each action, retries, errors. Confirm every dynamic expression resolved to a real, non-null value. Report null or empty values as failures and go back to Step 1 instead of guessing another field.
 - Note the flow state (On/Off). Do not turn it on or off unless I ask.
 
@@ -93,7 +97,8 @@ Environment, flow, what changed, connection references used, preflight result, r
 | `preflight_flow` returns "block" | `connectionName` missing for a reference | Pass both logical name and `connectionName` |
 | Expression returns null | Wrong column or lookup path | Back to Step 1; use metadata and a real run's data |
 | Catch alert never arrives | Catch uses the same failing connection | Use another channel or connection |
-| Child-flow / canvas-app inputs missing in the designer | Input schema dropped `x-ms-dynamically-added` / `x-ms-context-hint`, or visibility set to hidden | Restore `"x-ms-dynamically-added": true` and `"x-ms-context-hint": "text"` on every input; remove hide flags |
+| Child-flow / canvas-app field in code view but missing in the designer | Input or Response schema missing `title` and/or `"x-ms-dynamically-added": true` | Restore `title`, `"x-ms-dynamically-added": true`, `"x-ms-context-hint": "text"` on that property; remove hide flags |
+| Parent / app cannot bind Respond output, or schema type array/object | Respond to a PowerApp or flow does not surface those types | Stringify with `json(...)` (schema `"type": "string"`); parent/app parses with `json()` / `ParseJSON` |
 
 ## Not verified (tell me if it fails)
 - Whether `validate_flow` / `preflight_flow` check that Dataverse columns exist. Do not rely on them for that: use the provenance table and the test run.
