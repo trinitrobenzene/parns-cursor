@@ -25,6 +25,7 @@ Procedures live in skills: use `power-automate-flow-edit` to create or edit flow
 - Before building or changing anything, show a "Field provenance" table: item | value | source (tool + call). A row without a source means STOP.
 - If something I ask for does not exist or is ambiguous, STOP, list the closest candidates (logical name + type) and ask me to choose. Do not pick one, use a placeholder or create a column.
 - Never say something "should work"; state only what a tool result confirmed.
+- Environment variables: FlowAgent cannot create them. Do not call `UpsertEnvironmentVariable` or POST `environmentvariabledefinitions` / `environmentvariablevalues`. Read `schemaname`, `displayname`, and `type` with a Dataverse GET first. The flow parameter key and `metadata.schemaName` come from that row or from an existing `get_flow` parameter with the same `schemaName`. A missing variable means STOP. Procedure: `power-automate-flow-edit`.
 
 ## Read-only and protected items
 - If my request asks to update, set, overwrite or delete something that cannot be edited, tell me IMMEDIATELY and do not attempt it, not even partially, not even as a test or workaround. This covers calculated, rollup and formula columns; system columns such as createdon, modifiedon, createdby, modifiedby, versionnumber; and any column or component the metadata marks as non-editable (IsValidForCreate/IsValidForUpdate = false, not customizable, part of a managed solution, managed flow).

@@ -1,6 +1,6 @@
 ---
 name: power-automate-flow-edit
-description: Step-by-step procedure for creating or editing a Power Automate cloud flow with FlowAgent while keeping solution connection references intact and never guessing Dataverse columns or connector parameters. Use whenever the user wants to add, change or fix a flow, such as adding an action, scope, condition, expression, Try/Catch, email body or trigger filter, reuse or choose a connection reference, build a field provenance table, debug a run, or verify a change, even if they do not name this skill.
+description: Step-by-step procedure for creating or editing a Power Automate cloud flow with FlowAgent while keeping solution connection references intact and never guessing Dataverse columns or connector parameters. Use whenever the user wants to add, change or fix a flow, such as adding an action, scope, condition, expression, Try/Catch, email body or trigger filter, reuse or choose a connection reference, bind a solution environment variable, build a field provenance table, debug a run, or verify a change, even if they do not name this skill.
 ---
 
 # Power Automate: create or edit a flow safely
@@ -32,6 +32,67 @@ Notes that prevent common mistakes:
 
 Produce a **Field provenance** table: item | value used | source (tool + call). If any row has no source, STOP. If something I asked for does not exist or is ambiguous, list the closest candidates (logical name + type) and ask me to choose. Do not pick, use a placeholder or create a column.
 
+## Environment variables
+
+FlowAgent has no environment-variable tool. Do not call `UpsertEnvironmentVariable`. Do not POST or PATCH `environmentvariabledefinitions` or `environmentvariablevalues`. Do not `AddSolutionComponent` for one. If the variable is missing, STOP and tell me to create it in the solution (Solutions → New → More → Environment variable).
+
+Hard-coded environment URLs and environment names in actions belong in a solution environment variable. `$authentication` and `$connections` stay as flow parameters. Microsoft blocks save when an environment variable uses those names.
+
+### Read before writing a parameter
+
+Org URL already confirmed in this chat. Read-only `az rest --resource <org>`. Never print the token. Never print a Secret value.
+
+1. Definition row ([EnvironmentVariableDefinition](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/environmentvariabledefinition)):
+
+`GET {org}/api/data/v9.2/environmentvariabledefinitions?$select=environmentvariabledefinitionid,schemaname,displayname,type,defaultvalue,parameterkey,statecode&$filter=schemaname eq '{schema}'`
+
+Display name only: `$filter=displayname eq '{name}'`. `contains` is allowed only to list candidates. Zero rows: STOP. More than one row: list `schemaname`, `displayname`, `type` and ask. Do not pick.
+
+`type` choices on that table:
+
+| Value | Label |
+|---|---|
+| 100000000 | String |
+| 100000001 | Number |
+| 100000002 | Boolean |
+| 100000003 | JSON |
+| 100000004 | Data source |
+| 100000005 | Secret |
+
+2. Current value ([EnvironmentVariableValue](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/environmentvariablevalue)), skip the GET when `type` is 100000005:
+
+`GET {org}/api/data/v9.2/environmentvariablevalues?$select=value&$filter=_environmentvariabledefinitionid_value eq {environmentvariabledefinitionid}`
+
+Zero rows means there is no current value. Use `defaultvalue` on the definition. Both empty: STOP.
+
+3. Same solution: `GET solutioncomponents?$select=solutioncomponentid&$filter=_solutionid_value eq {solutionid} and objectid eq {environmentvariabledefinitionid}`. No row: the variable is not in this solution. STOP and ask me to add it. Do not add it yourself.
+
+`parameterkey` on the definition is not the flow parameter name unless a `get_flow` parameter key is exactly that string.
+
+### Parameter key and expression
+
+Search `get_flow` on this flow, then on another flow in the same solution, for `definition.parameters.*.metadata.schemaName` equal to `schemaname`. On a hit, copy that parameter key, `type`, and `metadata` unchanged.
+
+No hit, and `type` is 100000000 (String): add one parameter. Key is `{displayname} ({schemaname})` with both strings exactly as returned (do not rewrite spaces). This key shape is taken from exported solution flows, not from a Microsoft schema page.
+
+```json
+"{displayname} ({schemaname})": {
+  "defaultValue": "<current value row, else definition defaultvalue>",
+  "type": "String",
+  "metadata": { "schemaName": "{schemaname}" }
+}
+```
+
+Use it as `@parameters('{displayname} ({schemaname})')`. The key inside `parameters()` must match the parameter name, including parentheses.
+
+No hit, and `type` is Number, Boolean, JSON, Data source, or Secret: do not invent the Logic Apps `type` (`Int`, `Float`, `Bool`, `Object`, `SecureString`, or a data-source object). STOP. Ask me to insert the variable once in the designer, then copy the parameter block from `get_flow`.
+
+Do not put the current value of a Secret into `defaultValue`. For other types, provenance records the source column. Do not paste a long JSON value into chat; record length and source.
+
+Microsoft: changing the current value outside solution import does not affect a flow until that flow is saved or turned off and on. After apply, `get_flow` must still show `metadata.schemaName` equal to the Dataverse `schemaname`. If `update_flow` drops it, STOP and report that. Do not re-add a guessed key.
+
+Provenance rows for every variable: `schemaname`, `displayname`, `type`, parameter key, `defaultValue` source (`environmentvariablevalues.value` or `defaultvalue`), solution membership. No source: STOP.
+
 ## Step 2: Discover connection references (read-only)
 
 For each connector the flow needs:
@@ -57,7 +118,7 @@ Look at the change you are about to make and fix these before asking for approva
 - Do not add a Condition that repeats what the trigger filter already checks (for example a status filter on the Dataverse trigger).
 - Put dependent reads (such as Get a row by ID) inside the Try scope, so a failure there reaches Catch.
 - The Catch branch should notify through a different channel or connection than the action it protects. If the same mail connection is down, the alert fails too.
-- Do not hard-code environment URLs or environment names in email text; prefer environment variables of the solution.
+- Do not hard-code environment URLs or environment names. Bind a solution environment variable using the section above.
 - Outlook.com (personal) connections have a daily sending limit and throttle quickly (HTTP 429). For real flows prefer Office 365 Outlook with a company or shared mailbox, and test with a single recipient.
 - **Inputs and respond-outputs must stay visible in the designer, not only in code view.** Applies to child flows (`kind: "Button"` / Run a Child Flow), canvas-app triggers (`kind: "PowerApp"` or `"PowerAppV2"`), and any flow that takes input or returns values to a parent / app (`Response` with `kind: "PowerApp"` — Respond to a PowerApp or flow). Designer hides a field when `title` or `"x-ms-dynamically-added": true` is missing even if the JSON still has the property.
 
@@ -99,7 +160,12 @@ Environment, flow, what changed, connection references used, preflight result, r
 | Catch alert never arrives | Catch uses the same failing connection | Use another channel or connection |
 | Child-flow / canvas-app field in code view but missing in the designer | Input or Response schema missing `title` and/or `"x-ms-dynamically-added": true` | Restore `title`, `"x-ms-dynamically-added": true`, `"x-ms-context-hint": "text"` on that property; remove hide flags |
 | Parent / app cannot bind Respond output, or schema type array/object | Respond to a PowerApp or flow does not surface those types | Stringify with `json(...)` (schema `"type": "string"`); parent/app parses with `json()` / `ParseJSON` |
+| Turn on failed: environment variable schema name not found | `metadata.schemaName` has no `environmentvariabledefinitions` row, or the parameter survived after the variable was removed | Re-read the definition GET. Remove only a parameter whose `schemaName` you just read. Do not invent a replacement |
+| Flow still shows the old URL after the current value changed | Microsoft: the flow keeps the previous value until save, or off then on | Save through this skill, or ask me to toggle the flow. Do not overwrite `defaultValue` with a guessed URL |
 
 ## Not verified (tell me if it fails)
 - Whether `validate_flow` / `preflight_flow` check that Dataverse columns exist. Do not rely on them for that: use the provenance table and the test run.
 - Whether FlowAgent has a dedicated metadata tool. If not, use read-only Dataverse GET requests with `az rest --resource <org url>` and never print the token.
+- Logic Apps `type` for environment variable types other than String (`100000000`). Boolean `Bool` appears in exported flows; do not write it unless you copied the parameter from `get_flow`.
+- Whether `environmentvariabledefinition.parameterkey` is the flow parameter name.
+- Whether `update_flow` keeps `metadata.schemaName`. Confirm with `get_flow` after apply.
