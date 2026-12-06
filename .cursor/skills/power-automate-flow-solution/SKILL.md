@@ -34,7 +34,7 @@ Maker: Solutions → solution → **Add existing → Automation → Cloud flow**
 
 - Non-production only. Name looks like prod/prd/production/live → STOP, ask.
 - Never print tokens. `az rest --resource` keeps the token in Azure CLI.
-- Writes (migrate, POST, PATCH, DELETE, PowerShell add) need my explicit "go".
+- Writes (migrate, POST, PATCH, DELETE, PowerShell add): wait for confirm.
 - Never `pac auth create --deviceCode`. Never `pac auth clear`. Never delete the PPAPI flow as part of add.
 - Never clone unless migrate fails **and** I approve.
 - Use only IDs read in this chat.
@@ -69,7 +69,7 @@ Skip if I only asked to add a flow and `az` is signed in. List solutions with Da
 | Same **name**, different `resourceid` | STOP (duplicate). Do not migrate onto the clone. |
 
 ### B. Dry run
-Show: display name, PPAPI id, env GUID, solution unique name + GUID, path (migrate vs AddSolutionComponent). Wait for "go".
+Show: display name, PPAPI id, env GUID, solution unique name + GUID, path (migrate vs AddSolutionComponent). Wait for confirm.
 
 ### C. Outside Dataverse = migrate (UI equivalent)
 

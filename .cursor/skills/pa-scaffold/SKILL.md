@@ -19,9 +19,9 @@ User skills `build-flow` and `create-flow` say connection `"source": "Embedded"`
 3. Ground truth and environment variables from `power-automate-flow-edit`. Provenance table before `create_flow`. Missing column, operation, or environment variable: stop. Do not create the variable.
 4. Connection references from `power-automate-flow-edit` steps 2–4. Reuse one already in this solution. If none is Connected, stop. Do not `create_flow` with an Embedded connection while waiting.
 5. `validate_flow`. Fix reported errors.
-6. Warn that `create_flow` is Outside Dataverse. Wait for "go". Then `create_flow`.
+6. Warn that `create_flow` is Outside Dataverse. Wait for confirm, then `create_flow`.
 7. Same PPAPI id: `power-automate-flow-solution` (`migrateFlows`). Do not POST a new `workflows` row.
-8. `update_flow` with both reference fields on every connector, plus environment-variable parameters from the edit skill. `preview_update`, then `preflight_flow` with `inSolution: true`. Apply only when overall is "ready" and I confirm. Start that message with "Env: <name> | Solution: <name>".
+8. `preview_update`, then `preflight_flow` with `inSolution: true`. Wait for confirm, then `update_flow` only when overall is "ready", with both reference fields on every connector, plus environment-variable parameters from the edit skill. Start that message with "Env: <name> | Solution: <name>".
 9. `get_flow` and `get_flow_context`. Pass only if `inSolution` is true, the solution unique name matches, every connector has a logical name, and each environment variable still has `metadata.schemaName`. Leave the flow Off unless I ask.
 
 ## Report (max 8 lines)

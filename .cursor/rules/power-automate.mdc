@@ -42,7 +42,7 @@ Procedures live in skills: `pa-scaffold` creates a cloud flow inside a solution,
 - Start every preview_update and apply message with "Env: <name> | Solution: <name>" so a wrong context is visible at the approval step.
 
 ## Applying changes
-- Run preview_update first and wait for my confirmation. Run validate_flow and preflight_flow (inSolution: true) and apply only if overall is "ready".
+- Run `preview_update`, `validate_flow`, and `preflight_flow` (`inSolution: true`) first. Apply only if overall is "ready", and wait for confirm before each write (`create_flow`, `update_flow`, `migrateFlows`, and any other POST, PATCH, or DELETE). Confirm is the approval button on that tool or shell call. Do not ask for the word "go" or other typing text. A declined or dismissed card is not confirm.
 - After applying, run get_flow again: every connector must still use a connection reference and the flow must still be in its solution. Do not fix null expression results by guessing another field.
 
 ## Token and session hygiene

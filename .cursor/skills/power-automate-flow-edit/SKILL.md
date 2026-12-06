@@ -132,8 +132,8 @@ Look at the change you are about to make and fix these before asking for approva
 - New flow: stop and follow `pa-scaffold`.
 - This skill: `update_flow` only. Never `copy_flow`.
 - Pass `connectionRefs` with BOTH `connectionReferenceLogicalName` and `connectionName` for every entry. `preflight_flow` returns "block" when `connectionName` is missing. Omitting the logical name leaves Embedded connections.
-- Run `preview_update` first. Report only: actions added/removed/changed, trigger changed or not, and connectionReferences added/removed/changed (these should be empty unless I asked for a new connector). Wait for my confirmation.
-- Run `validate_flow`, then `preflight_flow` with `inSolution: true` and the same `connectionReferences`. Apply only if `overall` is "ready".
+- Run `preview_update` first. Report only: actions added/removed/changed, trigger changed or not, and connectionReferences added/removed/changed (these should be empty unless I asked for a new connector).
+- Run `validate_flow`, then `preflight_flow` with `inSolution: true` and the same `connectionReferences`. Wait for confirm. Apply only if `overall` is "ready".
 
 ## Step 7: Verify
 - `get_flow` again: every connector still uses a connection reference (logical names like `<prefix>_...`), no embedded connections, and the flow is still in its solution. Report any difference from the preview.
