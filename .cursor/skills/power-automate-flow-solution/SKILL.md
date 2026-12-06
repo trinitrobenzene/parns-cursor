@@ -42,14 +42,7 @@ Maker: Solutions → solution → **Add existing → Automation → Cloud flow**
 - Keep replies short; no pasted JSON.
 
 ## Inputs (ask, do not guess)
-
-| Input | Example |
-|---|---|
-| Environment name + GUID | `[Dev] Playground` |
-| Target solution unique name (unmanaged) | `S001` |
-| Solution GUID | from Dataverse GET |
-| PPAPI flow id | from `get_flow` |
-| Org URL | `https://<org>.crm<N>.dynamics.com` |
+Environment name and GUID, unmanaged solution unique name, solution GUID, PPAPI flow id, org URL. Each value comes from a tool result or from me in this chat.
 
 ## Phase 1: pac auth (optional)
 
@@ -80,14 +73,7 @@ Show: display name, PPAPI id, env GUID, solution unique name + GUID, path (migra
 
 ### C. Outside Dataverse = migrate (UI equivalent)
 
-Documented admin cmdlet ([Add-AdminFlowsToSolution](https://learn.microsoft.com/powershell/module/microsoft.powerapps.administration.powershell/add-adminflowstosolution)):
-
-```powershell
-Add-PowerAppsAccount
-Add-AdminFlowsToSolution -EnvironmentName "<env-guid>" -SolutionId "<solution-guid>" -FlowNames "<ppapi-flow-id>"
-```
-
-Same operation via Flow API (portal/cmdlet). Token is **Flow**, not Dataverse org, not ARM:
+Same operation as [Add-AdminFlowsToSolution](https://learn.microsoft.com/powershell/module/microsoft.powerapps.administration.powershell/add-adminflowstosolution). Token is **Flow**, not Dataverse org, not ARM:
 
 ```powershell
 $bodyPath = Join-Path $env:TEMP "migrate-flows.json"

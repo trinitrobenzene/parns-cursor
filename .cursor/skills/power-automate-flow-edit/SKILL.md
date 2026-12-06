@@ -5,16 +5,13 @@ description: Step-by-step procedure for creating or editing a Power Automate clo
 
 # Power Automate: create or edit a flow safely
 
-The always-on rule file (`power-automate.mdc`) holds the hard constraints. This skill is the procedure to follow.
+The always-on rule file (`power-automate.mdc`) holds the hard constraints. This skill is the procedure for a flow that already exists.
 
-New flow: `create_flow` (always standalone / Outside Dataverse) → immediately `power-automate-flow-solution` (`migrateFlows` on the same PPAPI id, like UI Add existing) → then bind connection references with `update_flow` / `preflight_flow` `inSolution: true`. Do not POST a new `workflows` row. Do not clone.
-
-Existing Outside Dataverse flow: same migrate path. Already in Dataverse but another solution: `AddSolutionComponent` only. Already in the target solution: `update_flow`.
+New flow: `pa-scaffold`. Outside Dataverse, or in another solution: `power-automate-flow-solution`. Already in this solution: `update_flow` only.
 
 ## Preconditions
-- FlowAgent's current environment is set to the environment I named (non-production). Say which one you are using.
-- You know the exact flow (name and ID). If not, list candidates with browse-flows and ask me to choose.
-- Keep tool output short: extract the fields you need, summarize in small tables.
+- Confirmed environment in this chat (non-production). Say which one you are using.
+- Exact flow name and ID. If not, list candidates and ask me to choose.
 
 ## Step 1: Ground truth (before any change)
 
@@ -34,9 +31,7 @@ Produce a **Field provenance** table: item | value used | source (tool + call). 
 
 ## Environment variables
 
-FlowAgent has no environment-variable tool. Do not call `UpsertEnvironmentVariable`. Do not POST or PATCH `environmentvariabledefinitions` or `environmentvariablevalues`. Do not `AddSolutionComponent` for one. If the variable is missing, STOP and tell me to create it in the solution (Solutions → New → More → Environment variable).
-
-Hard-coded environment URLs and environment names in actions belong in a solution environment variable. `$authentication` and `$connections` stay as flow parameters. Microsoft blocks save when an environment variable uses those names.
+Do not create a variable (`UpsertEnvironmentVariable`, POST/PATCH `environmentvariabledefinitions` or `environmentvariablevalues`, `AddSolutionComponent`). If it is missing, STOP and tell me to create it in the solution. `$authentication` and `$connections` stay as flow parameters. Microsoft blocks save when an environment variable uses those names.
 
 ### Read before writing a parameter
 
@@ -134,8 +129,8 @@ Look at the change you are about to make and fix these before asking for approva
 - **Respond body: stringify types the parent/app cannot take.** Respond to a PowerApp or flow only surfaces scalar text (and similar simple types) in the designer. Do not put `array`, `object`, or other unsupported types in the Response schema. Before the Response action, convert with `json(...)` (or `string(...)` if it is already a primitive) so the output property is `"type": "string"` with the same `title` / `x-ms-dynamically-added` / `x-ms-context-hint` as above. Tell the parent or canvas app to parse with `json()` (Power Fx `ParseJSON` for apps). Do not leave a nested object/array in `body` while declaring `type: string` — the value sent must already be the string.
 
 ## Step 6: Apply
-- Brand new flow: warn that `create_flow` is standalone, create it, then `migrateFlows` via `power-automate-flow-solution` before further edits.
-- Existing solution flow: `update_flow` only. Never `copy_flow`.
+- New flow: stop and follow `pa-scaffold`.
+- This skill: `update_flow` only. Never `copy_flow`.
 - Pass `connectionRefs` with BOTH `connectionReferenceLogicalName` and `connectionName` for every entry. `preflight_flow` returns "block" when `connectionName` is missing. Omitting the logical name leaves Embedded connections.
 - Run `preview_update` first. Report only: actions added/removed/changed, trigger changed or not, and connectionReferences added/removed/changed (these should be empty unless I asked for a new connector). Wait for my confirmation.
 - Run `validate_flow`, then `preflight_flow` with `inSolution: true` and the same `connectionReferences`. Apply only if `overall` is "ready".

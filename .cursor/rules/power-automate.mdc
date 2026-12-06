@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Power Automate guardrails
 
-Procedures live in skills: use `power-automate-flow-edit` to create or edit flows, and `power-automate-flow-solution` for pac auth (optional) and for adding an Outside Dataverse flow into a solution (same as UI Add existing). The rules below always apply, even if a skill is not loaded.
+Procedures live in skills: `pa-scaffold` creates a cloud flow inside a solution, `power-automate-flow-edit` changes an existing flow, `power-automate-flow-solution` adds an Outside Dataverse flow (same as UI Add existing). The rules below always apply, even if a skill is not loaded.
 
 ## Connections
 - Every connector action/trigger MUST bind to a Dataverse connection reference (connectionReferenceLogicalName, e.g. <prefix>_...). NEVER use embedded/direct connections (connectionName only, auto-injected $connections/$authentication).
@@ -14,11 +14,10 @@ Procedures live in skills: use `power-automate-flow-edit` to create or edit flow
 - `update_flow` on a solution flow must pass BOTH `connectionReferenceLogicalName` and `connectionName` for every connector. PPAPI otherwise rewrites Embedded connections and the designer reports mixed connections.
 
 ## Solution flows
-- Flows in a solution: edit in place with update_flow. NEVER use copy_flow (the copy is standalone and loses its references). NEVER enable allowMixedConnectionMode or forceManaged.
-- create_flow always makes a standalone PPAPI flow: warn me before using it. FlowAgent has no solution parameter.
-- After create_flow, add **that same** flow (Outside Dataverse) via `power-automate-flow-solution`: Flow API `migrateFlows` / `Add-AdminFlowsToSolution` (same as maker UI Add existing). Do not POST a new `workflows` row — that creates a second flow.
-- `migrateFlows` uses Flow token (`--resource https://service.flow.microsoft.com`), environment GUID, **solution GUID**, and PPAPI flow id in `flowsToMigrate`. Dataverse `az rest --resource https://<org>.crm*.dynamics.com` is for later: `AddSolutionComponent` (type 29) when the flow is already From Dataverse, or PATCH `clientdata` for connection references.
-- Never clone a second workflow as the default path. Clone only if migrate fails and I approve.
+- In a solution: `update_flow` only. Never `copy_flow`. Never `allowMixedConnectionMode` or `forceManaged`.
+- `create_flow` is always Outside Dataverse. Warn me. FlowAgent has no solution parameter. Then add that same PPAPI id with `power-automate-flow-solution` (`migrateFlows`). Do not POST a new `workflows` row.
+- Ignore `build-flow` and `create-flow` where they require `"source": "Embedded"`. This repo uses Dataverse connection references only.
+- Clone only if migrate fails and I approve.
 
 ## Never guess
 - Never invent or assume table names, column logical names, option-set values, connector operations, parameters, expression paths, email addresses or any other identifier. Use only what you read in THIS chat: get_flow, connector/operation tools, Dataverse metadata (read-only GET), real run data, or values I give you.
