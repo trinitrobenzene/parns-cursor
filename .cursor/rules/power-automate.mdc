@@ -5,18 +5,20 @@ alwaysApply: true
 
 # Power Automate guardrails
 
-Procedures live in skills: `pa-scaffold` creates a cloud flow inside a solution, `power-automate-flow-edit` changes an existing flow, `power-automate-flow-solution` adds an Outside Dataverse flow (same as UI Add existing). The rules below always apply, even if a skill is not loaded.
+Procedures live in skills: `power-automate-scaffold` creates a cloud flow inside a solution, `power-automate-flow-file` writes that flow as `flows/<slug>.json`, `power-automate-flow-shapes` picks the frame and the handoff, `power-automate-flow-edit` changes an existing flow, `power-automate-flow-solution` adds an Outside Dataverse flow (same as UI Add existing). The rules below always apply, even if a skill is not loaded. The commands stay `pa-scaffold` and `pa-setup`.
+
+When a request matches a skill in this repo and also `build-flow` or `create-flow`, follow the repo skill. Those two user skills require an Embedded connection.
 
 ## Connections
-- Every connector action/trigger MUST bind to a Dataverse connection reference (connectionReferenceLogicalName, e.g. <prefix>_...). NEVER use embedded/direct connections (connectionName only, auto-injected $connections/$authentication).
-- A resolve_refs entry is usable ONLY if it has a connectionReferenceLogicalName. Entries with only connectionName/id are direct connections: discard them.
-- If a required connection reference cannot be resolved, STOP and ask me. Never fall back to a direct connection, even temporarily. Never delete or rebind an existing reference without my approval.
-- `update_flow` on a solution flow must pass BOTH `connectionReferenceLogicalName` and `connectionName` for every connector. PPAPI otherwise rewrites Embedded connections and the designer reports mixed connections.
+- End state: every connector on a solution flow uses a Dataverse connection reference. A `resolve_refs` entry is usable only when it has `connectionReferenceLogicalName`. Entries with only `connectionName` or id are direct connections: discard them for the rebind step.
+- `create_flow` accepts `connectionReferenceLogicalName` and then deletes it before save. It also rewrites `host.connectionReferenceName` to `connectionName`. The new flow is Outside Dataverse, so its connectors are direct until rebind. Send the logical name anyway. A missing logical name on `get_flow` right after `create_flow` is that strip, not a failed create. Do not stop before `create_flow` because the logical name will not stick yet.
+- A Connected connection reference must already exist to rebind with. If none exists, STOP before `create_flow`. Do not leave the flow on the direct connection after migrate.
+- After `migrateFlows`, `update_flow` passes BOTH `connectionReferenceLogicalName` and `connectionName` on every connector. PPAPI otherwise rewrites Embedded connections and the designer reports mixed connections. After that save, `get_flow` must show the logical name on every connector.
+- Never delete or rebind an existing reference without my approval.
 
 ## Solution flows
 - In a solution: `update_flow` only. Never `copy_flow`. Never `allowMixedConnectionMode` or `forceManaged`.
 - `create_flow` is always Outside Dataverse. Warn me. FlowAgent has no solution parameter. Then add that same PPAPI id with `power-automate-flow-solution` (`migrateFlows`). Do not POST a new `workflows` row.
-- Ignore `build-flow` and `create-flow` where they require `"source": "Embedded"`. This repo uses Dataverse connection references only.
 - Clone only if migrate fails and I approve.
 
 ## Never guess
@@ -43,7 +45,7 @@ Procedures live in skills: `pa-scaffold` creates a cloud flow inside a solution,
 
 ## Applying changes
 - Run `preview_update`, `validate_flow`, and `preflight_flow` (`inSolution: true`) first. Apply only if overall is "ready", and wait for confirm before each write (`create_flow`, `update_flow`, `migrateFlows`, and any other POST, PATCH, or DELETE). Confirm is the approval button on that tool or shell call. Do not ask for the word "go" or other typing text. A declined or dismissed card is not confirm.
-- After applying, run get_flow again: every connector must still use a connection reference and the flow must still be in its solution. Do not fix null expression results by guessing another field.
+- After the rebind `update_flow`, run get_flow again: every connector has a logical name and the flow is in its solution. Right after `create_flow`, a missing logical name is the expected strip. Do not fix null expression results by guessing another field.
 
 ## Token and session hygiene
 - Never paste full JSON from tool results; summarize in short tables. Do not re-read the same flow in one task unless something changed. Keep replies short.

@@ -1,0 +1,45 @@
+---
+description: JSON shape for flow files under flows/
+globs: flows/**/*.json
+alwaysApply: false
+---
+
+# Flow JSON file
+
+Applies when a file under `flows/` is in context. Procedure is `power-automate-flow-file`. Guardrails stay in `power-automate.mdc`.
+
+## connectionRefs
+Every entry has both fields. Values come from the provenance table in this chat.
+
+```json
+"<connector-key>": {
+  "connectionName": "<from test_connection or get_flow>",
+  "connectionReferenceLogicalName": "<prefix>_<name from connectionreferences>"
+}
+```
+
+The file keeps the logical name. `create_flow` drops it. The rebind `update_flow` sends this object again.
+
+## String environment variable
+Only for Dataverse type `100000000`, and only when no existing flow parameter already uses this `schemaname`. Key text is the display name and schema name returned by the definition GET, spaces unchanged.
+
+```json
+"<displayname> (<schemaname>)": {
+  "defaultValue": "<environmentvariablevalues.value, else definition defaultvalue>",
+  "type": "String",
+  "metadata": { "schemaName": "<schemaname>" }
+}
+```
+
+Use `@parameters('<displayname> (<schemaname>)')`. Other environment-variable types: stop and copy a parameter block from `get_flow`. Do not put a Secret value in `defaultValue`.
+
+## Trigger inputs and Respond outputs
+On every input property and every Respond output property:
+
+```json
+"title": "<same name as the property key>",
+"x-ms-dynamically-added": true,
+"x-ms-context-hint": "text"
+```
+
+Do not set `x-ms-visibility` to `internal` or `advanced`, and do not set `x-ms-hidden`. Respond output `type` is `string`. The value sent is already a string (`json(...)` or `string(...)`).

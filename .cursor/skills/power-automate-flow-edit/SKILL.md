@@ -7,7 +7,7 @@ description: Step-by-step procedure for creating or editing a Power Automate clo
 
 The always-on rule file (`power-automate.mdc`) holds the hard constraints. This skill is the procedure for a flow that already exists.
 
-New flow: `pa-scaffold`. Outside Dataverse, or in another solution: `power-automate-flow-solution`. Already in this solution: `update_flow` only.
+New flow: `power-automate-scaffold`. Outside Dataverse, or in another solution: `power-automate-flow-solution`. Already in this solution: `update_flow` only.
 
 ## Preconditions
 - Confirmed environment in this chat (non-production). Say which one you are using.
@@ -129,7 +129,7 @@ Look at the change you are about to make and fix these before asking for approva
 - **Respond body: stringify types the parent/app cannot take.** Respond to a PowerApp or flow only surfaces scalar text (and similar simple types) in the designer. Do not put `array`, `object`, or other unsupported types in the Response schema. Before the Response action, convert with `json(...)` (or `string(...)` if it is already a primitive) so the output property is `"type": "string"` with the same `title` / `x-ms-dynamically-added` / `x-ms-context-hint` as above. Tell the parent or canvas app to parse with `json()` (Power Fx `ParseJSON` for apps). Do not leave a nested object/array in `body` while declaring `type: string` — the value sent must already be the string.
 
 ## Step 6: Apply
-- New flow: stop and follow `pa-scaffold`.
+- New flow: stop and follow `power-automate-scaffold`.
 - This skill: `update_flow` only. Never `copy_flow`.
 - Pass `connectionRefs` with BOTH `connectionReferenceLogicalName` and `connectionName` for every entry. `preflight_flow` returns "block" when `connectionName` is missing. Omitting the logical name leaves Embedded connections.
 - Run `preview_update` first. Report only: actions added/removed/changed, trigger changed or not, and connectionReferences added/removed/changed (these should be empty unless I asked for a new connector).
